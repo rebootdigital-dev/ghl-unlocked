@@ -2,6 +2,7 @@ import { readConfig, getProfile, updateProfileField, FIREBASE_API_KEY } from './
 import { createApiClient } from './api-client.js';
 import { createPublicApiClient } from './public-api-client.js';
 import { createAuditApiClient } from './audit-api-client.js';
+import { createSmartlistApiClient } from './smartlist-api-client.js';
 import { createTokenService } from './token-service.js';
 import * as firebase from './firebase.js';
 
@@ -131,4 +132,33 @@ export function buildAuditClient(cmd) {
 
   const client = createAuditApiClient({ getIdToken, locationId });
   return { client, locationId };
+}
+
+/**
+ * Build the Smart Lists API client (services/api.leadconnectorhq.com).
+ * Auth: raw Firebase ID token via `token-id` header — same as the audit domain.
+ * Returns getIdToken too, so the caller can derive userId for the list route.
+ */
+export function buildSmartlistClient(cmd) {
+  const { profile, profileName, locationId, configPath } = resolveProfile(cmd);
+
+  if (!profile.firebase_refresh_token) {
+    console.error(
+      'No Firebase token configured for this profile.\n' +
+      'Run: ghl-unlocked auth refresh — open GHL and re-copy tokens from the Chrome extension.'
+    );
+    process.exit(1);
+  }
+
+  let cachedIdToken = null;
+  const getIdToken = async () => {
+    if (cachedIdToken) return cachedIdToken;
+    const fb = await firebase.exchangeRefreshToken(profile.firebase_refresh_token, FIREBASE_API_KEY);
+    updateProfileField(profileName, 'firebase_refresh_token', fb.refresh_token, configPath);
+    cachedIdToken = fb.id_token;
+    return cachedIdToken;
+  };
+
+  const client = createSmartlistApiClient({ getIdToken });
+  return { client, locationId, getIdToken };
 }
