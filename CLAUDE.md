@@ -1,6 +1,6 @@
 # GHL Unlocked
 
-CLI + Chrome extension for full GoHighLevel access. 20 command domains, 100+ operations, 55+ workflow action types. Wraps both the public API v2 and the internal API (for workflow CRUD, funnels, forms, and audit logs that the public API doesn't expose).
+CLI + Chrome extension for full GoHighLevel access. 21 command domains, 100+ operations, 55+ workflow action types. Wraps both the public API v2 and the internal API (for workflow CRUD, funnels, forms, and audit logs that the public API doesn't expose).
 
 ## Setup
 
@@ -86,6 +86,17 @@ audit contact <contactId>            # full change history, auto-paginated
 audit search --contact <id> | --id <docId> | --all
 audit search --start <iso> --end <iso>
 
+# Smart Lists (Firebase token-id -- internal API, like audit)
+smartlist list                       # own + global lists for the location
+smartlist get <id>                   # columns, filterSpecs, sortSpecs
+smartlist create --name <n> [--data '<json>']   # filterSpecs via --data; columns default
+smartlist update <id> --data '<json>'
+smartlist delete <id>                # deletes the list, not its contacts
+smartlist share <id> [--data '<json>']
+smartlist eval <id> [--page] [--limit]          # contacts the list matches now
+smartlist apply <id> [--add-tag <t>] [--remove-tag <t>] [--add-to-workflow <id>] \
+                     [--delete --confirm] [--export] [--data '<json>'] [--dry-run]
+
 # Location (PIT)
 loc get | tags | fields [--model] | values
 loc tag-create --name <n> | tag-delete <id>
@@ -163,3 +174,4 @@ npm test          # 76 tests across 16 test files
 - Config file must stay mode 0600
 - Run `npm test` after code changes
 - Before modifying workflows: `wf get <id>` first, `loc tags` to verify tags exist
+- Smart Lists use the Firebase token (like `audit`), not the PIT. Before `smartlist apply --delete`, dry-run first; it requires `--confirm`.

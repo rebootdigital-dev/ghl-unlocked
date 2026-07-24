@@ -1,12 +1,12 @@
 # GHL Unlocked
 
-Full access to GoHighLevel from the command line. **20 command domains, 100+ operations, 55+ workflow action types** -- contacts, pipelines, workflows, funnels, calendars, invoices, audit logs, and more.
+Full access to GoHighLevel from the command line. **21 command domains, 100+ operations, 55+ workflow action types** -- contacts, pipelines, workflows, funnels, calendars, invoices, audit logs, and more.
 
 What makes this different: workflow CRUD that the official API doesn't expose (create, clone, delete, add actions, publish, enroll contacts), funnel/form access, plus the entire public API surface in one CLI. Built for GHL agencies, AI agents, and power users.
 
 ## What You Get
 
-- **20 command domains** -- contacts, opportunities, conversations, calendar, workflows, funnels, forms, audit logs, invoices, estimates, products, payments, blog, social, media, emails, surveys, custom objects, location settings, auth
+- **21 command domains** -- contacts, opportunities, conversations, calendar, workflows, funnels, forms, audit logs, smart lists, invoices, estimates, products, payments, blog, social, media, emails, surveys, custom objects, location settings, auth
 - **Workflow deep access** -- list, inspect steps, create, clone, delete, publish, add 55+ action types, enroll contacts (internal API, not available in official API)
 - **Funnel and form access** -- list funnels, inspect pages, list forms (internal API)
 - **Chrome extension** for token capture (works on white-label domains)
@@ -191,6 +191,31 @@ Each event carries a full `before`/`after` diff, `changedFields`, `source` + `so
 
 > **Auth note:** the audit endpoint requires the raw Firebase ID token (not a PIT, not the exchanged session JWT). It uses the same Chrome-extension credential as the workflow commands, minted fresh per run — so if `wf list` works, `audit` works.
 
+### Smart Lists (Internal API)
+
+Filter, sort, and bulk-update contacts — mass-tag, enroll in workflows, or delete matched contacts. Built on the same Firebase token as audit logs.
+
+```bash
+ghl-unlocked smartlist list                              # Own + global lists
+ghl-unlocked smartlist get <id>                          # Columns, filters, sort
+ghl-unlocked smartlist create --name "VIPs" --data '{"filterSpecs":[...]}'
+ghl-unlocked smartlist update <id> --data '{"filterSpecs":[...]}'
+ghl-unlocked smartlist delete <id>                       # Delete the list (not contacts)
+ghl-unlocked smartlist share <id> [--data '<json>']      # Share with team
+ghl-unlocked smartlist eval <id>                         # See which contacts match now
+ghl-unlocked smartlist eval <id> --page 2 --limit 50     # Paginate
+ghl-unlocked smartlist apply <id> --add-tag "vip"        # Mass-tag matched contacts
+ghl-unlocked smartlist apply <id> --remove-tag "lead"
+ghl-unlocked smartlist apply <id> --add-to-workflow <wfId>  # Enroll in workflow
+ghl-unlocked smartlist apply <id> --delete --confirm     # Delete all matched (careful!)
+ghl-unlocked smartlist apply <id> --delete --dry-run     # Preview without deleting
+ghl-unlocked smartlist apply <id> --export               # Export matched contacts
+ghl-unlocked smartlist apply <id> --data '{"bulkType":"sms","body":"Hello!"}'  # SMS all
+ghl-unlocked smartlist apply <id> --data '{"bulkType":"email","subject":"Hi","html":"<p>Hello</p>"}' # Email all
+```
+
+> **Auth note:** Smart Lists use the Firebase ID token (same as `audit` and `wf` commands). If `audit` or `wf list` works, so does `smartlist`. Always `--dry-run` before `--delete`, and never forget `--confirm` when you intend to delete.
+
 ### Invoices
 
 ```bash
@@ -357,7 +382,7 @@ GHL Unlocked uses two APIs:
 | **Public API v2** | `services.leadconnectorhq.com` | PIT (never expires) | Contacts, opps, calendar, invoices, etc. |
 | **Internal API** | `backend.leadconnectorhq.com` | Session JWT (auto-refreshes) | Workflow CRUD, step inspection |
 
-**Most users only need a PIT** -- it covers 16 of 20 command domains. The Chrome extension + Firebase/JWT is only needed for workflow deep access, funnels, forms, and audit logs.
+**Most users only need a PIT** -- it covers 16 of 21 command domains. The Chrome extension + Firebase/JWT is only needed for workflow deep access, funnels, forms, audit logs, and smart lists.
 
 ## Security
 
