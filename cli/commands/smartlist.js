@@ -74,3 +74,81 @@ export function formatSmartlist(item) {
   const name = item.listName || '(unnamed)';
   return `  ${String(item.id).padEnd(22)} ${name.padEnd(30)} ${scope.padEnd(7)} ${count} filter(s)`;
 }
+
+// --- Bulk actions -----------------------------------------------------------
+// All bulk actions POST to /bulk-actions/request with the same envelope; only
+// bulkActionType + opSpecs vary. Payloads confirmed via HAR capture.
+
+const BULK_NOTE = 'ghl-unlocked';
+
+export const BULK_BUILDERS = {
+  'add-tag': (value) => ({
+    bulkActionType: 'bulk-tag-add-v2',
+    opSpecs: { opType: 'bulk-tag-add-v2', note: BULK_NOTE, tags: [value] },
+  }),
+  'remove-tag': (value) => ({
+    bulkActionType: 'bulk-tag-remove-v2',
+    opSpecs: { opType: 'bulk-tag-remove-v2', note: BULK_NOTE, tags: [value] },
+  }),
+  'add-to-workflow': (value) => ({
+    bulkActionType: 'bulk-workflow-v2',
+    opSpecs: { opType: 'bulk-workflow-v2', note: BULK_NOTE, workflowId: value, description: '' },
+  }),
+  delete: () => ({
+    bulkActionType: 'bulk-delete-v2',
+    opSpecs: { opType: 'bulk-delete-v2' },
+  }),
+};
+
+/** Build the full /bulk-actions/request body for a first-class action. */
+export function buildBulkPayload({ action, value, locationId, documentIds }) {
+  const build = BULK_BUILDERS[action];
+  if (!build) throw new Error(`Unknown bulk action: ${action}`);
+  const { bulkActionType, opSpecs } = build(value);
+  return {
+    bulkActionType,
+    title: `ghl-unlocked ${action}`,
+    scheduleType: 'NOW',
+    locationId,
+    opSpecs,
+    documentSource: 'search',
+    documentIds,
+  };
+}
+
+/**
+ * Mass-update the contacts a smart list matches.
+ * Resolves matching contact IDs via evalSmartlist, then either builds a
+ * first-class action payload (via `action`+`value`) or uses a raw `data`
+ * override. Posts to /bulk-actions/request unless `send` is false (dry-run).
+ */
+export async function applyBulkAction(client, id, { action, value, data, locationId, limit = 500, send = true } = {}) {
+  const evalRes = await evalSmartlist(client, id, { locationId, page: 1, limit });
+  const documentIds = (evalRes.contacts || []).map((c) => c.id);
+
+  let payload;
+  if (data) {
+    payload = { scheduleType: 'NOW', documentSource: 'search', ...data, locationId, documentIds };
+  } else {
+    payload = buildBulkPayload({ action, value, locationId, documentIds });
+  }
+
+  if (!send) return { documentIds, payload, result: null };
+  const result = await client.post('/bulk-actions/request', payload);
+  return { documentIds, payload, result };
+}
+
+/** Trigger a CSV export of a smart list's contacts. */
+export function exportSmartlist(client, id, { locationId, name, projections }) {
+  const cols = projections || DEFAULT_COLUMNS.map((c) => ({
+    key: c.key,
+    name: c.value,
+    exportName: c.value,
+  }));
+  return client.post('/bulk-actions/export', {
+    title: `Export_Contacts_${name || id}.csv`,
+    documentType: 'contact',
+    locationId,
+    projections: cols,
+  });
+}
