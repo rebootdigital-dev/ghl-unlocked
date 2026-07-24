@@ -113,6 +113,10 @@ export function registerSmartlistCommands(program) {
 
       // Export is a distinct endpoint.
       if (opts.export) {
+        if (opts.dryRun) {
+          console.log(`DRY RUN — would start an export job for smart list ${id}`);
+          return;
+        }
         const { smartList } = await getSmartlist(client, id);
         const res = await exportSmartlist(client, id, {
           locationId,
