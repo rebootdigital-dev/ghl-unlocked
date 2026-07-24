@@ -4,13 +4,24 @@ Full access to GoHighLevel from the command line. **21 command domains, 100+ ope
 
 What makes this different: workflow CRUD that the official API doesn't expose (create, clone, delete, add actions, publish, enroll contacts), funnel/form access, plus the entire public API surface in one CLI. Built for GHL agencies, AI agents, and power users.
 
+> ## ⚠️ Use this entire CLI at your own risk — no support, no warranty
+>
+> **The whole tool is provided as-is.** It talks to both GoHighLevel's official public API and its **internal, undocumented APIs** (workflows, funnels, forms, audit logs, smart lists) by replaying requests the GHL web app makes. Whichever commands you use:
+>
+> - **There is no support of any kind.** No SLA, no help desk, no guarantee of fixes, no warranty. You are on your own for every command in this CLI.
+> - **It can break at any time.** GHL changes its APIs without notice — a working command can start returning errors overnight (this has already happened to the internal-API auth flow).
+> - **It may violate GoHighLevel's Terms of Service.** Using undocumented APIs and browser-captured tokens could put your account at risk. You are solely responsible for how you use it.
+> - **Destructive commands are real.** `smartlist apply --delete`, `contacts delete`, `wf delete`, bulk actions, etc. permanently change or remove live data. Always `--dry-run` first. Test on accounts you own.
+>
+> Only run this against GHL accounts you control and are authorized to modify. If any of that isn't acceptable, don't use this tool.
+
 ## What You Get
 
 - **21 command domains** -- contacts, opportunities, conversations, calendar, workflows, funnels, forms, audit logs, smart lists, invoices, estimates, products, payments, blog, social, media, emails, surveys, custom objects, location settings, auth
 - **Workflow deep access** -- list, inspect steps, create, clone, delete, publish, add 55+ action types, enroll contacts (internal API, not available in official API)
 - **Funnel and form access** -- list funnels, inspect pages, list forms (internal API)
 - **Chrome extension** for token capture (works on white-label domains)
-- **Two-tier auth** -- PIT for public API, JWT for internal API, auto-refresh via Firebase
+- **Two-tier auth** -- PIT for the public API; a Firebase/JWT token (captured via the Chrome extension) for the internal API
 - **AI-ready** -- JSON output, pipe to `jq`, works with Claude Code, Cursor, Codex CLI
 
 ## Quick Start
@@ -198,8 +209,8 @@ Filter, sort, and bulk-update contacts — mass-tag, enroll in workflows, or del
 ```bash
 ghl-unlocked smartlist list                              # Own + global lists
 ghl-unlocked smartlist get <id>                          # Columns, filters, sort
-ghl-unlocked smartlist create --name "VIPs" --data '{"filterSpecs":[...]}'
-ghl-unlocked smartlist update <id> --data '{"filterSpecs":[...]}'
+ghl-unlocked smartlist create --name "VIPs" --data '{"filterSpecs":{"filters":[...]}}'
+ghl-unlocked smartlist update <id> --data '{"filterSpecs":{"filters":[...]}}'
 ghl-unlocked smartlist delete <id>                       # Delete the list (not contacts)
 ghl-unlocked smartlist share <id> [--data '<json>']      # Share with team
 ghl-unlocked smartlist eval <id>                         # See which contacts match now
@@ -209,12 +220,34 @@ ghl-unlocked smartlist apply <id> --remove-tag "lead"
 ghl-unlocked smartlist apply <id> --add-to-workflow <wfId>  # Enroll in workflow
 ghl-unlocked smartlist apply <id> --delete --confirm     # Delete all matched (careful!)
 ghl-unlocked smartlist apply <id> --delete --dry-run     # Preview without deleting
-ghl-unlocked smartlist apply <id> --export               # Export matched contacts
-ghl-unlocked smartlist apply <id> --data '{"bulkType":"sms","body":"Hello!"}'  # SMS all
-ghl-unlocked smartlist apply <id> --data '{"bulkType":"email","subject":"Hi","html":"<p>Hello</p>"}' # Email all
+ghl-unlocked smartlist apply <id> --export               # Export matched contacts (CSV job)
+```
+
+`create`/`update` take the filter tree via `--data`; `columns` default if you omit them, so you usually only supply `filterSpecs`:
+
+```bash
+# Everyone with an email, tagged "vip"
+ghl-unlocked smartlist create --name "VIPs" --data '{
+  "locationId":"<loc>",
+  "filterSpecs":{"filters":[{"group":"OR","filters":[{"group":"AND","filters":[
+    {"field":"email","operator":"exists"},
+    {"field":"tags","operator":"eq","options":{"minimumMatch":"all"},"value":["vip"]}
+  ]}]}}
+}'
+```
+
+The first-class `apply` flags (`--add-tag`, `--remove-tag`, `--add-to-workflow`, `--delete`, `--export`) cover the common cases. For anything else, pass a raw bulk-action envelope via `--data` — `documentIds` and `locationId` are injected for you:
+
+```bash
+# Bulk SMS to matched contacts
+ghl-unlocked smartlist apply <id> --data '{"bulkActionType":"bulk-sms-v2","opSpecs":{"opType":"bulk-sms-v2","message":"Hello!","fromNumber":"+15551234567"}}'
+# Add matched contacts to a pipeline/stage
+ghl-unlocked smartlist apply <id> --data '{"bulkActionType":"bulk-ops-v2","opSpecs":{"opType":"bulk-ops-v2","pipelineId":"<pid>","pipelineStageId":"<sid>","description":"New leads"}}'
 ```
 
 > **Auth note:** Smart Lists use the Firebase ID token (same as `audit` and `wf` commands). If `audit` or `wf list` works, so does `smartlist`. Always `--dry-run` before `--delete`, and never forget `--confirm` when you intend to delete.
+>
+> **Gotchas (learned the hard way):** `apply` acts on the first `--limit` matches (default 500) — no pagination, so raise `--limit` for very large lists. `--add-to-workflow` needs the target workflow's ID (get it from `wf list`). Bulk actions run **async** — the command returns a job ID immediately; the change lands a few seconds later.
 
 ### Invoices
 
@@ -380,9 +413,11 @@ GHL Unlocked uses two APIs:
 | API | Base URL | Auth | Used for |
 |-----|----------|------|----------|
 | **Public API v2** | `services.leadconnectorhq.com` | PIT (never expires) | Contacts, opps, calendar, invoices, etc. |
-| **Internal API** | `backend.leadconnectorhq.com` | Session JWT (auto-refreshes) | Workflow CRUD, step inspection |
+| **Internal API** | `backend`/`services.leadconnectorhq.com` | Firebase token / session JWT (from the Chrome extension) | Workflow CRUD, funnels, forms, audit logs, smart lists |
 
-**Most users only need a PIT** -- it covers 16 of 21 command domains. The Chrome extension + Firebase/JWT is only needed for workflow deep access, funnels, forms, audit logs, and smart lists.
+**Most users only need a PIT** -- it covers 16 of 21 command domains. The Chrome extension token is only needed for workflow deep access, funnels, forms, audit logs, and smart lists.
+
+> **Heads-up on the internal-API session token:** the `wf`/`funnels`/`forms` commands use a **short-lived session JWT** (~20–30 min). GHL changed its refresh mechanism, so the CLI can no longer auto-refresh it — when it expires you'll see a `401`, and you re-copy tokens from the Chrome extension and run `auth refresh --tokens '<json>'` again. The `audit` and `smartlist` commands use the longer-lived Firebase token and don't have this problem. PIT-backed commands never expire.
 
 ## Security
 
@@ -405,7 +440,7 @@ Does NOT work with ChatGPT/Grok/Gemini web (no terminal access).
 ## Development
 
 ```bash
-npm test              # 76 tests
+npm test              # 106 tests
 npm run test:watch
 ```
 
