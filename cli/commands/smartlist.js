@@ -92,7 +92,10 @@ export const BULK_BUILDERS = {
   }),
   'add-to-workflow': (value) => ({
     bulkActionType: 'bulk-workflow-v2',
-    opSpecs: { opType: 'bulk-workflow-v2', note: BULK_NOTE, workflowId: value, description: '' },
+    // description must be non-empty or the API returns 400 (confirmed live). The
+    // GHL UI sends the workflow name here; we don't have it (that needs the JWT
+    // wf domain), so we use the workflowId — non-empty and identifies the target.
+    opSpecs: { opType: 'bulk-workflow-v2', note: BULK_NOTE, workflowId: value, description: value },
   }),
   delete: () => ({
     bulkActionType: 'bulk-delete-v2',

@@ -129,6 +129,8 @@ describe('smartlist bulk actions', () => {
     const p = buildBulkPayload({ action: 'add-to-workflow', value: 'wf9', locationId: 'L1', documentIds: [] });
     expect(p.bulkActionType).toBe('bulk-workflow-v2');
     expect(p.opSpecs.workflowId).toBe('wf9');
+    // description must be non-empty or the API 400s (confirmed live)
+    expect(p.opSpecs.description).toBeTruthy();
   });
 
   it('buildBulkPayload maps delete to bulk-delete-v2 with a bare opSpecs', () => {
