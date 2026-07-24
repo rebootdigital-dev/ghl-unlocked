@@ -32,6 +32,7 @@ export function registerSmartlistCommands(program) {
     .action(async function () {
       const { client, locationId, getIdToken } = buildSmartlistClient(this);
       const userId = decodeUserId(await getIdToken());
+      if (!userId) console.warn('Warning: could not derive userId from token; listing global lists only.');
       const res = await listSmartlists(client, { locationId, userId });
       if (jsonOut(this)) return console.log(JSON.stringify(res, null, 2));
       const lists = res.smartLists || [];
@@ -139,10 +140,16 @@ export function registerSmartlistCommands(program) {
       }
 
       // Delete is irreversible: without --confirm, force dry-run.
-      const isDelete = action === 'delete';
+      // A raw --data payload can also resolve to a delete (bulkActionType or opSpecs.opType).
+      const dataType = (data && (data.bulkActionType || (data.opSpecs && data.opSpecs.opType))) || '';
+      const isDelete = action === 'delete' || /delete/i.test(dataType);
       const send = !opts.dryRun && !(isDelete && !opts.confirm);
 
       const out = await applyBulkAction(client, id, { action, value, data, locationId, limit: opts.limit, send });
+
+      if (out.documentIds.length === opts.limit) {
+        console.warn(`Warning: acted on the first ${opts.limit} matching contact(s); more may match — raise --limit to include them.`);
+      }
 
       if (!send) {
         console.log(`DRY RUN — would act on ${out.documentIds.length} contact(s):`);
