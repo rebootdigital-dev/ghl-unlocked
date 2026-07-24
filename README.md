@@ -417,7 +417,10 @@ GHL Unlocked uses two APIs:
 
 **Most users only need a PIT** -- it covers 16 of 21 command domains. The Chrome extension token is only needed for workflow deep access, funnels, forms, audit logs, and smart lists.
 
-> **Heads-up on the internal-API session token:** the `wf`/`funnels`/`forms` commands use a **short-lived session JWT** (~20–30 min). GHL changed its refresh mechanism, so the CLI can no longer auto-refresh it — when it expires you'll see a `401`, and you re-copy tokens from the Chrome extension and run `auth refresh --tokens '<json>'` again. The `audit` and `smartlist` commands use the longer-lived Firebase token and don't have this problem. PIT-backed commands never expire.
+> **Heads-up on the internal-API tokens:** there are two, with very different lifetimes:
+> - The **session JWT** used by `wf`/`funnels`/`forms` lasts **~1 hour**. GHL changed its refresh mechanism, so the CLI can no longer auto-refresh it — when it expires you'll see a `401 E002`, and you re-copy tokens from the Chrome extension and run `auth refresh --tokens '<json>'` again.
+> - The **Firebase token** used by `audit` and `smartlist` (and stored on re-paste) lasts **about a week or more** and mints fresh session tokens on demand, so those commands keep working far longer between re-pastes.
+> - **PIT-backed commands never expire.**
 
 ## Security
 
