@@ -3,6 +3,7 @@ import { createApiClient } from './api-client.js';
 import { createPublicApiClient } from './public-api-client.js';
 import { createAuditApiClient } from './audit-api-client.js';
 import { createSmartlistApiClient } from './smartlist-api-client.js';
+import { createTriggerApiClient } from './trigger-api-client.js';
 import { createTokenService } from './token-service.js';
 import * as firebase from './firebase.js';
 
@@ -57,20 +58,32 @@ function resolveProfile(cmd) {
  * Auth: GHL session JWT (from Chrome extension)
  */
 export function buildClient(cmd) {
-  const { profileName, locationId, configPath } = resolveProfile(cmd);
+  const { profile, profileName, locationId, configPath } = resolveProfile(cmd);
 
-  const tokenService = createTokenService({
-    config: {
-      readProfile: (name) => getProfile(name, configPath),
-      updateField: (name, field, value) => updateProfileField(name, field, value, configPath),
-    },
-    firebase,
-    exchangeForGhlJwt,
-    apiKey: FIREBASE_API_KEY,
-  });
+  if (!profile.firebase_refresh_token) {
+    console.error(
+      'No Firebase token configured for this profile.\n' +
+      'Run: ghl-unlocked auth refresh — open GHL and re-copy tokens from the Chrome extension.'
+    );
+    process.exit(1);
+  }
+
+  // The internal API auths via the `token-id` header carrying the raw Firebase
+  // id_token (see api-client.js). Mint it from the stored refresh token per
+  // invocation, cache within the process, and persist any rotated refresh
+  // token so the store stays fresh. This replaces the exchanged-session-JWT
+  // path (exchangeForGhlJwt / createTokenService), which GHL's IAM now 401s.
+  let cachedIdToken = null;
+  const getIdToken = async () => {
+    if (cachedIdToken) return cachedIdToken;
+    const fb = await firebase.exchangeRefreshToken(profile.firebase_refresh_token, FIREBASE_API_KEY);
+    updateProfileField(profileName, 'firebase_refresh_token', fb.refresh_token, configPath);
+    cachedIdToken = fb.id_token;
+    return cachedIdToken;
+  };
 
   const client = createApiClient({
-    getToken: () => tokenService.getToken(profileName),
+    getToken: getIdToken,
     locationId,
   });
 
@@ -161,4 +174,34 @@ export function buildSmartlistClient(cmd) {
 
   const client = createSmartlistApiClient({ getIdToken });
   return { client, locationId, getIdToken };
+}
+
+/**
+ * Build the workflow-trigger API client (backend.leadconnectorhq.com).
+ * Auth: raw Firebase ID token via `token-id` header — same as audit/smartlist,
+ * NOT the GHL session JWT the rest of the wf domain uses. This is why triggers
+ * keep working even when the session JWT has expired.
+ */
+export function buildTriggerClient(cmd) {
+  const { profile, profileName, locationId, configPath } = resolveProfile(cmd);
+
+  if (!profile.firebase_refresh_token) {
+    console.error(
+      'No Firebase token configured for this profile.\n' +
+      'Run: ghl-unlocked auth refresh — open GHL and re-copy tokens from the Chrome extension.'
+    );
+    process.exit(1);
+  }
+
+  let cachedIdToken = null;
+  const getIdToken = async () => {
+    if (cachedIdToken) return cachedIdToken;
+    const fb = await firebase.exchangeRefreshToken(profile.firebase_refresh_token, FIREBASE_API_KEY);
+    updateProfileField(profileName, 'firebase_refresh_token', fb.refresh_token, configPath);
+    cachedIdToken = fb.id_token;
+    return cachedIdToken;
+  };
+
+  const client = createTriggerApiClient({ getIdToken });
+  return { client, locationId };
 }

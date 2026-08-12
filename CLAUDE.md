@@ -75,6 +75,18 @@ wf add-action <wfId> --type <type> --data '<json>' [--position <n>]
 # internal_create_opportunity, assign_user, webhook, slack_message, google_sheets,
 # ai_prompt, voicemail, whatsapp, and 40+ more (see README for full list)
 
+# Workflow triggers (Firebase token-id -- internal API, NOT the JWT).
+# A workflow needs a trigger before contacts can enter it.
+wf triggers <wfId>                             # List triggers on a workflow
+wf add-trigger <wfId> --type <type> --name <n> [--tag <tag>] [--data '<json conditions>'] [--force]
+wf delete-trigger <wfId> <triggerId>
+# --type is validated against 52 verified strings (KNOWN_TRIGGER_TYPES in triggers.js);
+# builder v2 uses CAMPAIGN-style strings: contact_tag, form_submission, trigger_link,
+# dnd_contact, pipeline_stage_updated, note_add, opportunity_decay, customer_appointment,
+# facebook_lead_gen, lesson_completed, shopify_order_placed, etc. NOT contact_tag_added/
+# form_submitted/note_added (those render as dead {} boxes). Unverified strings need --force.
+# For contact_tag, pass --tag; the tag should already exist (loc tags / loc tag-create).
+
 # Funnels (JWT -- internal API)
 funnels list | get <id> | pages <funnelId>
 

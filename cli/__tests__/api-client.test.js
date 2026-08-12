@@ -15,7 +15,7 @@ describe('api-client', () => {
     });
   });
 
-  it('sends GET with auth header and required GHL headers', async () => {
+  it('sends GET with token-id auth header and required GHL headers', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ workflows: [] }),
@@ -26,7 +26,10 @@ describe('api-client', () => {
     const [url, opts] = mockFetch.mock.calls[0];
     expect(url).toContain('backend.leadconnectorhq.com');
     expect(url).toContain('/workflows/copyWorkflow/statusList');
-    expect(opts.headers['Authorization']).toBe('Bearer mock_ghl_jwt');
+    // Internal API auths via the raw Firebase id_token in the `token-id` header,
+    // NOT Authorization: Bearer (GHL IAM 401s the exchanged session JWT).
+    expect(opts.headers['token-id']).toBe('mock_ghl_jwt');
+    expect(opts.headers['Authorization']).toBeUndefined();
     expect(opts.headers['channel']).toBe('APP');
     expect(opts.headers['source']).toBe('WEB_USER');
     expect(opts.headers['version']).toBe('2021-07-28');

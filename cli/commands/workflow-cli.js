@@ -1,5 +1,6 @@
-import { buildClient, buildPublicClient } from '../lib/client-builder.js';
+import { buildClient, buildPublicClient, buildTriggerClient } from '../lib/client-builder.js';
 import { listWorkflows, getWorkflow, getWorkflowSteps, addAction, createWorkflow, publishWorkflow, deleteWorkflow, cloneWorkflow, getWorkflowErrors } from './workflows.js';
+import { listTriggers, addTrigger, deleteTrigger } from './triggers.js';
 import { enrollInWorkflow, removeFromWorkflow } from './contacts.js';
 
 export function registerWorkflowCommands(program) {
@@ -136,6 +137,59 @@ export function registerWorkflowCommands(program) {
       } else {
         console.log(`Workflow cloned: ${result.id || result._id}`);
       }
+    });
+
+  wf
+    .command('triggers <workflowId>')
+    .description('List triggers attached to a workflow')
+    .action(async function(workflowId) {
+      const { client, locationId } = buildTriggerClient(this);
+      const triggers = await listTriggers(client, workflowId, locationId);
+      if (this.parent.parent.opts().json) {
+        console.log(JSON.stringify(triggers, null, 2));
+      } else if (triggers.length === 0) {
+        console.log('  (no triggers — contacts cannot enter this workflow yet)');
+      } else {
+        for (const t of triggers) {
+          console.log(`  ${t.id}  ${t.name}  [${t.type}]  active=${t.active}`);
+        }
+      }
+    });
+
+  wf
+    .command('add-trigger <workflowId>')
+    .description('Add a trigger so contacts can enter the workflow')
+    .requiredOption('--type <type>', 'Trigger type (e.g. contact_tag, form_submission, appointment)')
+    .option('--name <name>', 'Display name (defaults per type)')
+    .option('--tag <tag>', 'For contact_tag: the tag that fires the trigger')
+    .option('--data <json>', 'Advanced: conditions filter array as JSON')
+    .option('--force', 'Allow a --type not in the verified list (may not render/fire)')
+    .action(async function(workflowId, opts) {
+      const { client, locationId } = buildTriggerClient(this);
+      const spec = { type: opts.type, name: opts.name, force: opts.force };
+      if (opts.data) spec.conditions = JSON.parse(opts.data);
+      if (opts.tag) spec.data = { tag: opts.tag };
+      let result;
+      try {
+        result = await addTrigger(client, workflowId, spec, locationId);
+      } catch (err) {
+        console.error(err.message);
+        process.exit(1);
+      }
+      if (this.parent.parent.opts().json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Trigger added: ${result.id} [${opts.type}]`);
+      }
+    });
+
+  wf
+    .command('delete-trigger <workflowId> <triggerId>')
+    .description('Delete a trigger from a workflow')
+    .action(async function(workflowId, triggerId) {
+      const { client, locationId } = buildTriggerClient(this);
+      await deleteTrigger(client, workflowId, triggerId, locationId);
+      console.log(`Trigger deleted: ${triggerId}`);
     });
 
   wf

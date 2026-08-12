@@ -28,14 +28,86 @@ Captured from real workflow templates JSON via Firebase Storage.
 | `goto` | Go To | Live workflow |
 | `transition` | Transition (branch marker) | Live workflow |
 
-### Triggers (4 confirmed)
+### Triggers (52 VERIFIED in workflow builder v2)
 
-| Type String | UI Name | Source |
-|-------------|---------|--------|
-| `contact_tag_added` | Contact Tag Added | Live workflow |
-| `appointment` | Appointment Status | Live workflow |
-| `contact_created` | Contact Created | Live workflow |
-| `form_submitted` | Form Submitted | Live workflow |
+Verified 2026-08 by creating each via the API and reading back how the builder
+rendered it — a recognized name+icon vs a dead generic `{}` box (86-candidate
+sweep, 52 valid). **The workflow builder uses the CAMPAIGN-style strings, not the
+`_added`/`_submitted` variants the old notes claimed.** These 50 are the source of
+truth for `KNOWN_TRIGGER_TYPES` in `cli/commands/triggers.js`.
+
+| Type String | UI Name | Category |
+|-------------|---------|----------|
+| `contact_created` | Contact created | Contact |
+| `contact_changed` | Contact changed | Contact |
+| `contact_tag` | Contact tag | Contact |
+| `dnd_contact` | Contact DND | Contact |
+| `birthday_reminder` | Birthday reminder | Contact |
+| `note_add` | Note added | Contact |
+| `note_changed` | Note changed | Contact |
+| `task_added` | Task added | Contact |
+| `task_completed` | Task completed | Contact |
+| `task_due_date_reminder` | Task reminder | Contact |
+| `custom_date_reminder` | Custom date reminder | Contact |
+| `contact_engagement_score` | Contact engagement score | Contact |
+| `form_submission` | Form submitted | Events |
+| `two_step_form_submission` | Order form submission | Events |
+| `survey_submission` | Survey submitted | Events |
+| `trigger_link` | Trigger link clicked | Events |
+| `mailgun_email_event` | Email events | Events |
+| `customer_reply` | Customer replied | Events |
+| `inbound_webhook` | Inbound webhook | Events |
+| `scheduler_trigger` | Scheduler | Events |
+| `call_status` | Call details | Events |
+| `validation_error` | Number validation | Events |
+| `facebook_lead_gen` | Facebook lead form submitted | Events |
+| `conv_ai_trigger` | Conversation AI trigger | Events |
+| `external_tracking` | External tracking event | Events |
+| `quiz_submitted` | Quiz submitted | Events |
+| `appointment` | Appointment status | Appointments |
+| `customer_appointment` | Customer booked appointment | Appointments |
+| `service_booking` | Service booking | Appointments |
+| `rental_booking` | Rental booking | Appointments |
+| `opportunity_created` | Opportunity created | Opportunities |
+| `opportunity_changed` | Opportunity changed | Opportunities |
+| `opportunity_status_changed` | Opportunity status changed | Opportunities |
+| `pipeline_stage_updated` | Pipeline stage changed | Opportunities |
+| `opportunity_decay` | Stale opportunities | Opportunities |
+| `membership_contact_created` | New signup | Courses |
+| `user_log_in` | User login | Courses |
+| `product_access_granted` | Product access granted | Courses |
+| `product_access_removed` | Product access removed | Courses |
+| `product_completed` | Product completed | Courses |
+| `offer_access_granted` | Offer access granted | Courses |
+| `offer_access_removed` | Offer access removed | Courses |
+| `category_started` | Category started | Courses |
+| `category_completed` | Category completed | Courses |
+| `lesson_started` | Lesson started | Courses |
+| `lesson_completed` | Lesson completed | Courses |
+| `affiliate_created` | Affiliate created | Affiliate |
+| `affiliate_sales` | New affiliate sales | Affiliate |
+| `shopify_order_placed` | Shopify order placed | Ecommerce |
+| `shopify_order_fulfilled` | Shopify order fulfilled | Ecommerce |
+| `shopify_abandoned_cart` | Shopify abandoned cart | Ecommerce |
+| `abandoned_checkout` | Abandoned checkout | Ecommerce |
+
+**Verified DEAD (render as generic `{}`, never fire):** `contact_tag_added`,
+`form_submitted`, `note_added`, `note_created`, `contact_dnd`,
+`pipeline_stage_changed`, `trigger_link_clicked`, `email_events`,
+`survey_submitted`, `customer_replied`, `inbound_message`, `inbound_email`,
+`manual_trigger`, `user_reply`, `lead_created`, `affiliate_sale`,
+`affiliate_enrolled`, `order_fulfilled`, `funnel_pageview`, `prospect_generated`,
+`messaging_error`, `quiz_submission`, `review_received`, `whatsapp_ads`,
+`tiktok_lead_gen`, `linkedin_lead_gen`, `product_review_submission`,
+`ai_studio_form_submission`, `video_tracking`. Most survivors are the Apps-tab /
+ad-integration triggers whose real strings differ (not yet found).
+
+> **Trigger CREATE/READ/DELETE is implemented** in the `wf` domain (`add-trigger`,
+> `triggers`, `delete-trigger`). Endpoints: `POST|GET|DELETE /workflow/{loc}/trigger`
+> on `backend.leadconnectorhq.com`, authed with the Firebase `token-id` header (NOT
+> the session JWT). `add-trigger` validates `--type` against the 18 above (use
+> `--force` to bypass). `contact_tag` filter shape:
+> `{operator:"index-of-true", field:"tagsAdded", value:"<tag>", title:"Tag added", type:"select", id:"tag-added"}`.
 
 ## Source 2: Campaign Builder JS Source (extracted 2026-03-22)
 

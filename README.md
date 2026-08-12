@@ -153,7 +153,31 @@ ghl-unlocked wf add-action <wfId> --type if_else --data '{"conditions":[{"operat
 ghl-unlocked wf add-action <wfId> --type internal_create_opportunity --data '{"pipeline":"<pid>","stage":"<sid>","value":5000}'
 ghl-unlocked wf add-action <wfId> --type custom_code --data '{"code":"return {result: contact.first_name}"}'
 ghl-unlocked wf add-action <wfId> --type wait --data '{"value":5,"unit":"minutes"}' --position 0
+
+# Triggers (what lets contacts enter a workflow)
+# Auth: Firebase token-id, NOT the session JWT — so these work even when the JWT has expired.
+ghl-unlocked wf triggers <wfId>                     # List triggers on a workflow
+ghl-unlocked wf add-trigger <wfId> --type contact_tag --tag vip --name "VIP tagged"
+ghl-unlocked wf add-trigger <wfId> --type form_submission --name "Form in"
+ghl-unlocked wf add-trigger <wfId> --type contact_tag --data '[{"operator":"index-of-true","field":"tagsAdded","value":"vip","title":"Tag added","type":"select","id":"tag-added"}]'
+ghl-unlocked wf add-trigger <wfId> --type some_new_type --force   # bypass type validation
+ghl-unlocked wf delete-trigger <wfId> <triggerId>   # Remove a trigger
+# `--type` is validated against 18 verified strings; typos (e.g. contact_tag_added,
+# form_submitted) are rejected because the builder renders them as dead {} boxes.
+# For contact_tag, the tag should already exist (see `loc tags` / `loc tag-create`).
 ```
+
+**52 verified trigger types** (workflow builder v2 — uses campaign-style strings, not the `_added`/`_submitted` variants):
+
+| Category | Types |
+|----------|-------|
+| Contact | `contact_created`, `contact_changed`, `contact_tag`, `dnd_contact`, `birthday_reminder`, `note_add`, `note_changed`, `task_added`, `task_completed`, `task_due_date_reminder`, `custom_date_reminder`, `contact_engagement_score` |
+| Events | `form_submission`, `two_step_form_submission`, `survey_submission`, `trigger_link`, `mailgun_email_event`, `customer_reply`, `inbound_webhook`, `scheduler_trigger`, `call_status`, `validation_error`, `facebook_lead_gen`, `conv_ai_trigger`, `external_tracking`, `quiz_submitted` |
+| Appointments | `appointment`, `customer_appointment`, `service_booking`, `rental_booking` |
+| Opportunities | `opportunity_created`, `opportunity_changed`, `opportunity_status_changed`, `pipeline_stage_updated`, `opportunity_decay` |
+| Courses | `membership_contact_created`, `user_log_in`, `product_access_granted`, `product_access_removed`, `product_completed`, `offer_access_granted`, `offer_access_removed`, `category_started`, `category_completed`, `lesson_started`, `lesson_completed` |
+| Affiliate | `affiliate_created`, `affiliate_sales` |
+| Ecommerce | `shopify_order_placed`, `shopify_order_fulfilled`, `shopify_abandoned_cart`, `abandoned_checkout` |
 
 **55+ supported action types:**
 

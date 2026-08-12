@@ -16,8 +16,15 @@ export function createApiClient({ getToken, locationId }) {
       url.searchParams.set('locationId', locationId);
     }
 
+    // GHL's IAM rejects the exchanged session JWT via Authorization: Bearer
+    // (401 E002 / "Error calling IAM service"). The internal API accepts the
+    // raw Firebase id_token via the `token-id` header instead — same path the
+    // audit/smartlist/trigger clients use. getToken() returns that id_token,
+    // minted from the stored Firebase refresh token, so wf CRUD auto-renews
+    // and never needs a fresh Chrome-extension paste unless the refresh token
+    // itself is revoked.
     const headers = {
-      'Authorization': `Bearer ${token}`,
+      'token-id': token,
       'Accept': 'application/json',
       ...GHL_HEADERS,
     };
