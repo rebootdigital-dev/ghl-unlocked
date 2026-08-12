@@ -162,7 +162,7 @@ ghl-unlocked wf add-trigger <wfId> --type form_submission --name "Form in"
 ghl-unlocked wf add-trigger <wfId> --type contact_tag --data '[{"operator":"index-of-true","field":"tagsAdded","value":"vip","title":"Tag added","type":"select","id":"tag-added"}]'
 ghl-unlocked wf add-trigger <wfId> --type some_new_type --force   # bypass type validation
 ghl-unlocked wf delete-trigger <wfId> <triggerId>   # Remove a trigger
-# `--type` is validated against 18 verified strings; typos (e.g. contact_tag_added,
+# `--type` is validated against 52 verified strings; typos (e.g. contact_tag_added,
 # form_submitted) are rejected because the builder renders them as dead {} boxes.
 # For contact_tag, the tag should already exist (see `loc tags` / `loc tag-create`).
 ```
@@ -178,6 +178,12 @@ ghl-unlocked wf delete-trigger <wfId> <triggerId>   # Remove a trigger
 | Courses | `membership_contact_created`, `user_log_in`, `product_access_granted`, `product_access_removed`, `product_completed`, `offer_access_granted`, `offer_access_removed`, `category_started`, `category_completed`, `lesson_started`, `lesson_completed` |
 | Affiliate | `affiliate_created`, `affiliate_sales` |
 | Ecommerce | `shopify_order_placed`, `shopify_order_fulfilled`, `shopify_abandoned_cart`, `abandoned_checkout` |
+
+**Not supported** — these trigger types appear in the GHL builder but are **not creatable via this CLI**. They're Apps-tab / ad-network integration triggers whose internal type strings are app-namespaced and not recoverable by testing; every naive/alternative string we tried renders as a dead `{}` box that never fires:
+
+> Inbound email, User replied, Messaging error (SMS), Number-validation variants, Funnel/website pageview, Video tracking, Prospect generated, New review received, Product review submitted, AI studio form submitted, LinkedIn lead form, TikTok form, Click-to-WhatsApp ads, Order fulfilled (non-Shopify), Lead created (affiliate), Affiliate enrolled in campaign, Manual trigger.
+
+If you need one of these, add it in the GHL builder UI. (`--force` will send an unverified string, but it will not render/fire unless the string happens to be correct.)
 
 **55+ supported action types:**
 
