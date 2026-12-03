@@ -18,7 +18,7 @@ describe('invoices', () => {
     mockClient.get.mockResolvedValueOnce({ invoices: [{ id: 'inv1' }] });
     const result = await listInvoices(mockClient, { status: 'sent' });
     expect(mockClient.get).toHaveBeenCalledWith('/invoices/', {
-      params: { altId: 'LOC_ABC', altType: 'location', status: 'sent' },
+      params: { altId: 'LOC_ABC', altType: 'location', limit: 100, offset: 0, status: 'sent' },
     });
     expect(result.invoices).toHaveLength(1);
   });

@@ -15,10 +15,10 @@ describe('opportunities', () => {
     };
   });
 
-  it('searchOpportunities calls GET /opportunities/', async () => {
+  it('searchOpportunities calls GET /opportunities/search', async () => {
     mockClient.get.mockResolvedValueOnce({ opportunities: [{ id: 'o1', name: 'Deal' }] });
     const result = await searchOpportunities(mockClient);
-    expect(mockClient.get).toHaveBeenCalledWith('/opportunities/', { params: { locationId: 'LOC_ABC' } });
+    expect(mockClient.get).toHaveBeenCalledWith('/opportunities/search', { params: { location_id: 'LOC_ABC' } });
     expect(result).toHaveLength(1);
   });
 

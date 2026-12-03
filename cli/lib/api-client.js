@@ -46,7 +46,22 @@ export function createApiClient({ getToken, locationId }) {
     return response.json();
   }
 
+  // GHL user id of the signed-in user, read from the Firebase id_token claims.
+  // Some internal endpoints (workflow change-status) reject a write that does
+  // not say who made it (`updatedBy`). Verified 2026-11-11: this claim equals
+  // the `updatedBy` stored on workflows saved from the builder.
+  async function getUserId() {
+    const token = await getToken();
+    try {
+      const claims = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
+      return claims.user_id || claims.sub || null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
+    getUserId,
     get: (path) => request('GET', path),
     post: (path, body) => request('POST', path, body),
     put: (path, body) => request('PUT', path, body),

@@ -2,7 +2,8 @@
 // Base endpoint: /medias/
 
 export async function listMedia(client, params = {}) {
-  return client.get('/medias/files', { params: { locationId: client.locationId, ...params } });
+  // sortBy, sortOrder, type, altType and altId are required by the API (422 without them)
+  return client.get('/medias/files', { params: { sortBy: 'createdAt', sortOrder: 'asc', type: 'file', altType: 'location', altId: client.locationId, ...params } });
 }
 
 export async function deleteMedia(client, id) {

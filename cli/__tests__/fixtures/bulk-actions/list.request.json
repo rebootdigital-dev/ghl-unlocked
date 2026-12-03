@@ -1,0 +1,12 @@
+{
+  "_captured": "POST /bulk-actions/request/fetch from the Bulk Actions page, 2026-11-06.",
+  "from": "2026-05-06 00:00:00",
+  "locationId": "LOCATION_ID",
+  "timezone": "US/Eastern",
+  "to": "2026-11-07 23:59:59",
+  "documentType": "contact",
+  "limit": 21,
+  "status": null,
+  "opType": null,
+  "userId": null
+}

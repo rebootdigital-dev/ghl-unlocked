@@ -7,7 +7,7 @@ export async function getOrder(client, id) {
 }
 
 export async function listTransactions(client, params = {}) {
-  return client.get('/payments/transactions', { params: { locationId: client.locationId, ...params } });
+  return client.get('/payments/transactions', { params: { altId: client.locationId, altType: 'location', ...params } });
 }
 
 export async function getTransaction(client, id) {
@@ -15,7 +15,7 @@ export async function getTransaction(client, id) {
 }
 
 export async function listSubscriptions(client, params = {}) {
-  return client.get('/payments/subscriptions', { params: { locationId: client.locationId, ...params } });
+  return client.get('/payments/subscriptions', { params: { altId: client.locationId, altType: 'location', ...params } });
 }
 
 export async function getSubscription(client, id) {

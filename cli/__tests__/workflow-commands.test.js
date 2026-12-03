@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { listWorkflows, getWorkflow, getWorkflowSteps, addAction, saveWorkflow, createWorkflow } from '../commands/workflows.js';
+import { listWorkflows, getWorkflow, getWorkflowSteps, addAction, saveWorkflow, createWorkflow, publishWorkflow, changeWorkflowStatus } from '../commands/workflows.js';
 
 describe('workflow commands', () => {
   let mockClient;
@@ -10,6 +10,46 @@ describe('workflow commands', () => {
       post: vi.fn(),
       put: vi.fn(),
     };
+  });
+
+  describe('publishWorkflow / changeWorkflowStatus', () => {
+    it('sends status and the signed-in user as updatedBy', async () => {
+      mockClient.getUserId = vi.fn().mockResolvedValue('USER_1');
+      mockClient.put.mockResolvedValueOnce({ id: 'wf1' });
+
+      await publishWorkflow(mockClient, 'wf1', 'LOC_ABC', true);
+
+      expect(mockClient.put).toHaveBeenCalledWith('/workflow/LOC_ABC/change-status/wf1', {
+        status: 'published',
+        updatedBy: 'USER_1',
+      });
+    });
+
+    it('publishes with one call and never writes a placeholder trigger', async () => {
+      mockClient.getUserId = vi.fn().mockResolvedValue('USER_1');
+      mockClient.put.mockResolvedValueOnce({ id: 'wf1' });
+
+      await publishWorkflow(mockClient, 'wf1', 'LOC_ABC', true);
+
+      expect(mockClient.put).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).not.toHaveBeenCalled();
+    });
+
+    it('unpublish sends draft', async () => {
+      mockClient.getUserId = vi.fn().mockResolvedValue('USER_1');
+      mockClient.put.mockResolvedValueOnce({ id: 'wf1' });
+
+      await publishWorkflow(mockClient, 'wf1', 'LOC_ABC', false);
+
+      expect(mockClient.put.mock.calls[0][1]).toEqual({ status: 'draft', updatedBy: 'USER_1' });
+    });
+
+    it('refuses to call GHL when the token carries no user id', async () => {
+      mockClient.getUserId = vi.fn().mockResolvedValue(null);
+
+      await expect(changeWorkflowStatus(mockClient, 'wf1', 'LOC_ABC', 'published')).rejects.toThrow(/updatedBy/);
+      expect(mockClient.put).not.toHaveBeenCalled();
+    });
   });
 
   describe('listWorkflows', () => {

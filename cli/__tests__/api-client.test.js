@@ -35,6 +35,16 @@ describe('api-client', () => {
     expect(opts.headers['version']).toBe('2021-07-28');
   });
 
+  it('getUserId reads user_id from the id_token claims', async () => {
+    const claims = Buffer.from(JSON.stringify({ user_id: 'USER_1', sub: 'SUB_1' })).toString('base64url');
+    const c = createApiClient({ getToken: async () => `h.${claims}.s`, locationId: 'LOC_TEST' });
+    expect(await c.getUserId()).toBe('USER_1');
+  });
+
+  it('getUserId returns null for a token that is not a JWT', async () => {
+    expect(await client.getUserId()).toBeNull();
+  });
+
   it('appends locationId as query param', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

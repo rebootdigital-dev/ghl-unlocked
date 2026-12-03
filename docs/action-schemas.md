@@ -128,6 +128,8 @@ Sends an email to the contact.
 
 Drops a ringless voicemail.
 
+> **Verified shape (2026-11-16):** `{"type":"voicemail","attributes":{"attachment":{"name":"file.wav","url":"https://files.leadconnectorhq.com/file/..."}}}`. Upload the audio with `POST /medias/upload-file` first. Pass `--data '{"attachment":{...}}'` to `add-action`. The audioUrl/ttsMessage form below is unverified.
+
 ```json
 {
   "type": "voicemail",

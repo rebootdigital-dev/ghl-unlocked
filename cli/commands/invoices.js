@@ -1,5 +1,6 @@
 export async function listInvoices(client, params = {}) {
-  return client.get('/invoices/', { params: { altId: client.locationId, altType: 'location', ...params } });
+  // limit and offset are required by the API (422 without them)
+  return client.get('/invoices/', { params: { altId: client.locationId, altType: 'location', limit: 100, offset: 0, ...params } });
 }
 
 export async function getInvoice(client, id) {

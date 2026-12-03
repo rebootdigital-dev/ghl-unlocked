@@ -1,0 +1,6 @@
+{
+  "_captured": "PUT /bulk-actions/request/{id}/{pause|resume|cancel} with body {}, 2026-11-06. traceIds dropped.",
+  "pause": { "message": "Bulk action updated successfully", "code": "MESSAGES_BULK_ACTION_UPDATED", "bulkRequestId": "BULK_ID", "actionPerformed": "pause" },
+  "resume": { "message": "Bulk action updated successfully", "code": "MESSAGES_BULK_ACTION_UPDATED", "bulkRequestId": "BULK_ID", "actionPerformed": "resume" },
+  "cancel": { "message": "Bulk action updated cancelled", "code": "MESSAGES_BULK_ACTION_CANCELLED", "bulkRequestId": "BULK_ID", "actionPerformed": "cancel" }
+}

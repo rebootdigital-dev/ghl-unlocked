@@ -2,7 +2,9 @@
 // Base endpoint: /opportunities/
 
 export async function searchOpportunities(client, params = {}) {
-  const data = await client.get('/opportunities/', { params: { locationId: client.locationId, ...params } });
+  // GET /opportunities/ does not exist on the public API — search lives at
+  // /opportunities/search and takes location_id (snake_case), not locationId.
+  const data = await client.get('/opportunities/search', { params: { location_id: client.locationId, ...params } });
   return data.opportunities || [];
 }
 

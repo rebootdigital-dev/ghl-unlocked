@@ -47,10 +47,12 @@ describe('public API command domains', () => {
   });
 
   // Media
-  it('listMedia calls GET /medias/files with locationId', async () => {
+  it('listMedia calls GET /medias/files with required params', async () => {
     mockClient.get.mockResolvedValueOnce({ files: [] });
     await listMedia(mockClient);
-    expect(mockClient.get).toHaveBeenCalledWith('/medias/files', { params: { locationId: 'LOC_ABC' } });
+    expect(mockClient.get).toHaveBeenCalledWith('/medias/files', {
+      params: { sortBy: 'createdAt', sortOrder: 'asc', type: 'file', altType: 'location', altId: 'LOC_ABC' },
+    });
   });
 
   it('deleteMedia calls DELETE /medias/{id} with locationId', async () => {

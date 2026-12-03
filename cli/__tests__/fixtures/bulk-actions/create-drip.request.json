@@ -1,0 +1,25 @@
+{
+  "_captured": "GHL web app, Contacts > Trigger automation > Send in drip mode, 2026-11-06. Ids replaced with placeholders.",
+  "bulkActionType": "bulk-workflow-v2",
+  "title": "ghl-unlocked capture test (cancel me)",
+  "scheduleType": "DRIP",
+  "locationId": "LOCATION_ID",
+  "opSpecs": {
+    "opType": "bulk-workflow-v2",
+    "note": "ghl-unlocked capture test (cancel me)",
+    "workflowId": "WORKFLOW_ID",
+    "description": "Example Workflow | Send Opener"
+  },
+  "documentSource": "search",
+  "scheduleStartAt": "2026-11-30T14:30:00.000Z",
+  "locationTimeZone": "US/Eastern",
+  "sprintSchedule": {
+    "batchRepeatAfter": 17,
+    "batchQuantity": 2,
+    "batchRepeatType": "minutes",
+    "batchExecutionDays": ["mon", "tue", "wed", "thu", "fri"],
+    "batchExecutionStartTime": "09:30",
+    "batchExecutionEndTime": "17:00"
+  },
+  "documentIds": ["CONTACT_1"]
+}

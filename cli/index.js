@@ -21,6 +21,7 @@ import { registerFunnelsCommands } from './commands/funnels-cli.js';
 import { registerFormsInternalCommands } from './commands/forms-internal-cli.js';
 import { registerAuditCommands } from './commands/audit-cli.js';
 import { registerSmartlistCommands } from './commands/smartlist-cli.js';
+import { registerBulkCommands } from './commands/bulk-cli.js';
 
 const program = new Command();
 
@@ -56,5 +57,6 @@ registerFunnelsCommands(program);
 registerFormsInternalCommands(program);
 registerAuditCommands(program);
 registerSmartlistCommands(program);
+registerBulkCommands(program);
 
 program.parse();

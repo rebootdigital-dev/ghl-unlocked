@@ -19,7 +19,9 @@ export function registerAuthCommands(program) {
       const profileName = cmd.parent.parent.opts().profile || 'default';
 
       const tokens = opts.tokens ? JSON.parse(opts.tokens) : {};
-      const locationId = opts.location || tokens.location_id;
+      // The program-level --location global flag captures the value before the
+      // subcommand option sees it, so check the root command's opts as well.
+      const locationId = opts.location || cmd.parent.parent.opts().location || tokens.location_id;
 
       if (!locationId) {
         console.error('Location ID required. Use --location <id> or include location_id in --tokens JSON.');

@@ -1,5 +1,13 @@
 # GHL Unlocked
 
+> **About this fork.** A fork of [thehotbot/ghl-unlocked](https://github.com/thehotbot/ghl-unlocked) (MIT) by Reboot Digital. It adds:
+>
+> - **Guarded step edits:** `wf set-condition`, `set-reentry`, `set-subject`, `set-sms-body`, `set-from-email`, `set-email-template`, `set-field-value`, `set-webhook`, `set-custom-data`, `swap-field`, `copy-step`, `move-step`, `add-remove-target`, `append-steps`, `import-steps`. Each one changes a single value, requires an exact match of what's there now, and most take `--dry-run`.
+> - **Bulk actions:** `bulk run` for add-to-workflow, add-tag, remove-tag and delete, now, scheduled or as a drip. It previews until you add `--go`.
+> - Fixes to auth, trigger CRUD, publish and several public-API commands.
+>
+> Back up a workflow before you change it. Everything below about risk and the Terms of Service applies to this fork too.
+
 Full access to GoHighLevel from the command line. **21 command domains, 100+ operations, 55+ workflow action types** -- contacts, pipelines, workflows, funnels, calendars, invoices, audit logs, and more.
 
 What makes this different: workflow CRUD that the official API doesn't expose (create, clone, delete, add actions, publish, enroll contacts), funnel/form access, plus the entire public API surface in one CLI. Built for GHL agencies, AI agents, and power users.
@@ -251,6 +259,21 @@ ghl-unlocked smartlist apply <id> --add-to-workflow <wfId>  # Enroll in workflow
 ghl-unlocked smartlist apply <id> --delete --confirm     # Delete all matched (careful!)
 ghl-unlocked smartlist apply <id> --delete --dry-run     # Preview without deleting
 ghl-unlocked smartlist apply <id> --export               # Export matched contacts (CSV job)
+```
+
+### Bulk actions: now, scheduled or drip
+
+`bulk` builds the same requests the GHL UI sends (recorded in `docs/bulk-actions.md`). It previews unless you add `--go`.
+
+```bash
+# 1 contact every 16 min, weekdays 9:30-5, everyone tagged "drip 11-09", into a workflow
+ghl-unlocked bulk run add-to-workflow <wfId> --tag "drip 11-09" --title "Opener drip 11-09" \
+  --drip 1 --every 16m --start "2026-11-09 09:30" --days mon-fri --window 09:30-17:00 --min-gap 15m
+ghl-unlocked bulk run add-to-workflow <wfId> --smartlist <id> --title "Monday batch" --at "2026-11-09 09:30"
+ghl-unlocked bulk run add-tag "vip" --ids ids.txt --title "Tag VIPs"
+ghl-unlocked bulk list --status scheduled
+ghl-unlocked bulk status <bulkId>
+ghl-unlocked bulk pause|resume|cancel <bulkId> --go
 ```
 
 `create`/`update` take the filter tree via `--data`; `columns` default if you omit them, so you usually only supply `filterSpecs`:

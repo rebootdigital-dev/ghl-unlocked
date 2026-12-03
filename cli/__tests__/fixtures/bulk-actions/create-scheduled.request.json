@@ -1,0 +1,18 @@
+{
+  "_captured": "GHL web app, Contacts > Trigger automation > Send at scheduled time, 2026-11-06. Ids replaced with placeholders.",
+  "bulkActionType": "bulk-workflow-v2",
+  "title": "ghl-unlocked capture test 2 scheduled (cancel me)",
+  "scheduleType": "SCHEDULED",
+  "locationId": "LOCATION_ID",
+  "opSpecs": {
+    "opType": "bulk-workflow-v2",
+    "note": "ghl-unlocked capture test 2 scheduled (cancel me)",
+    "workflowId": "WORKFLOW_ID",
+    "description": "Example Workflow | Send Opener"
+  },
+  "documentSource": "search",
+  "scheduleStartAt": "2026-11-30T14:30:00.000Z",
+  "locationTimeZone": "US/Eastern",
+  "sprintSchedule": { "processAllAtSchedule": true },
+  "documentIds": ["CONTACT_1"]
+}

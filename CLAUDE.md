@@ -71,6 +71,7 @@ wf enroll <wfId> --contact <cid>   # Add contact to workflow
 wf unenroll <wfId> --contact <cid>
 wf errors                          # Workflow error count
 wf add-action <wfId> --type <type> --data '<json>' [--position <n>]
+wf copy-step <wfId> --step <id> --from-step <id> --expect-type <t> --source-type <t>   # replace one step's type+attributes with a copy of another step (keeps id/name/links; guarded)
 # 55+ action types: sms, email, wait, if_else, custom_code, add_contact_tag,
 # internal_create_opportunity, assign_user, webhook, slack_message, google_sheets,
 # ai_prompt, voicemail, whatsapp, and 40+ more (see README for full list)
@@ -108,6 +109,13 @@ smartlist share <id> [--data '<json>']
 smartlist eval <id> [--page] [--limit]          # contacts the list matches now
 smartlist apply <id> [--add-tag <t>] [--remove-tag <t>] [--add-to-workflow <id>] \
                      [--delete --confirm] [--export] [--data '<json>'] [--dry-run]
+
+# Bulk actions (Firebase token-id -- internal API). Preview unless --go. docs/bulk-actions.md
+bulk run add-to-workflow|add-tag|remove-tag|delete [value] (--tag <t>... | --smartlist <id> | --ids <file>) --title <n>
+         [--at "YYYY-MM-DD HH:MM" | --drip <n> --every 16m --start "YYYY-MM-DD HH:MM" --days mon-fri --window 09:30-17:00]
+         [--tz <zone>] [--min-gap 15m] [--max <n>] [--confirm] [--go]
+bulk list [--days] [--limit] [--status] | bulk status <id>
+bulk pause|resume|cancel <id> [--go]
 
 # Location (PIT)
 loc get | tags | fields [--model] | values
@@ -177,7 +185,7 @@ Each domain has two files: `{domain}.js` (API functions) and `{domain}-cli.js` (
 ## Testing
 
 ```bash
-npm test          # 76 tests across 16 test files
+npm test          # 166 tests across 29 test files
 ```
 
 ## Rules
@@ -186,4 +194,5 @@ npm test          # 76 tests across 16 test files
 - Config file must stay mode 0600
 - Run `npm test` after code changes
 - Before modifying workflows: `wf get <id>` first, `loc tags` to verify tags exist
+- Bulk actions: request shapes are recorded in `cli/__tests__/fixtures/bulk-actions/`; schedules exist only for add-to-workflow. Never add a schedule field that isn't in a fixture.
 - Smart Lists use the Firebase token (like `audit`), not the PIT. Before `smartlist apply --delete`, dry-run first; it requires `--confirm`.

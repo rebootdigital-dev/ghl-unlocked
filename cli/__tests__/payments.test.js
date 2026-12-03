@@ -30,11 +30,11 @@ describe('payments', () => {
     expect(result.status).toBe('completed');
   });
 
-  it('listTransactions calls GET /payments/transactions with locationId', async () => {
+  it('listTransactions calls GET /payments/transactions with altId and altType', async () => {
     mockClient.get.mockResolvedValueOnce({ transactions: [{ id: 't1' }] });
     const result = await listTransactions(mockClient);
     expect(mockClient.get).toHaveBeenCalledWith('/payments/transactions', {
-      params: { locationId: 'LOC_ABC' },
+      params: { altId: 'LOC_ABC', altType: 'location' },
     });
     expect(result.transactions).toHaveLength(1);
   });
