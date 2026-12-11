@@ -46,7 +46,7 @@ Works on **macOS, Linux, and Windows**. No Python, Docker, or platform-specific 
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/thehotbot/ghl-unlocked.git
+git clone https://github.com/rebootdigital-dev/ghl-unlocked.git
 cd ghl-unlocked
 node install.js
 ```
